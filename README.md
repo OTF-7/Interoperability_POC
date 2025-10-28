@@ -1,6 +1,13 @@
 # Healthcare Interoperability PoC
 
-A comprehensive demonstration of healthcare interoperability using both synchronous REST-based integration and asynchronous event-driven integration with a middleware platform (Mirth Connect style).
+A comprehensive healthcare interoperability system demonstrating seamless data exchange between healthcare systems using HL7 FHIR standards, microservices architecture, and both synchronous and asynchronous processing modes.
+
+**Repository**: https://github.com/OTF-7/Interoperability_POC
+
+## 🌟 Branch Information
+
+- **`main`**: Complete development setup with comprehensive documentation and example data
+- **`aws-integration`**: AWS cloud deployment ready version with production configurations
 
 ## 🏗 Architecture
 
@@ -431,22 +438,33 @@ docker compose up --build -d
 
 ## 📊 Default Test Data
 
-The system includes these default patients for testing:
+**Main Branch**: Uses example.com domain for privacy compliance
 1. **Kesava Senapathi** - kesava@example.com
 2. **Haya Bohassan** - haya@example.com
 
+**AWS Integration Branch**: Uses original test data
+- **Kesava Senapathi**: kesava.senapathi@bupa.com.sa
+- **Haya Bohassan**: Haya.Bohassan@bupa.com.sa
+
 ## 🎯 Next Steps
 
+### For Main Branch Users
 1. **Explore the Postman collection** - Test all endpoints
 2. **Try both sync and async modes** - See the difference in processing
 3. **Monitor RabbitMQ** - Watch message processing in real-time
 4. **Check the logs** - Understand the data flow
 5. **Customize the data** - Add your own test cases
-6. **Deploy to cloud** - Check out the AWS deployment guide
+6. **Deploy to cloud** - Switch to `aws-integration` branch
 
-For detailed AWS deployment instructions, see the [AWS Deployment Guide](AWS_DEPLOYMENT_GUIDE.md).
+### For AWS Integration Branch Users
+1. Test all Postman endpoints
+2. Try sync/async modes  
+3. Deploy to AWS using the deployment guide
+4. Implement authentication & monitoring
 
-Need help? Check the service logs using `docker compose logs <service-name>` or reach out for support!
+### Common Resources
+- **AWS Deployment**: For detailed AWS deployment instructions, see the [AWS Deployment Guide](AWS_DEPLOYMENT_GUIDE.md)
+- **Support**: Check the service logs using `docker compose logs <service-name>` or reach out for support!
 
 ## 📈 Performance Considerations
 
