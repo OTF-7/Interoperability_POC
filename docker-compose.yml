@@ -1,0 +1,145 @@
+version: '3.8'
+
+services:
+  # Message Broker
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: healthcare-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"  # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - healthcare-network
+
+  # API Gateway Service
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./api-gateway/Dockerfile
+    container_name: healthcare-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - INTEGRATION_MODE=${INTEGRATION_MODE:-sync}
+      - PATIENT_SERVICE_URL=http://patient-service:8001
+      - APPOINTMENT_SERVICE_URL=http://appointment-service:8002
+      - MIRTH_SIMULATOR_URL=http://mirth-simulator:8003
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - RABBITMQ_EXCHANGE=healthcare_exchange
+      - RABBITMQ_PATIENT_QUEUE=patient_queue
+      - RABBITMQ_APPOINTMENT_QUEUE=appointment_queue
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_healthy
+      mirth-simulator:
+        condition: service_healthy
+    networks:
+      - healthcare-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Patient Service
+  patient-service:
+    build:
+      context: .
+      dockerfile: ./patient-service/Dockerfile
+    container_name: healthcare-patient-service
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=sqlite:///./data/patients.db
+    volumes:
+      - patient_data:/app/data
+    networks:
+      - healthcare-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Appointment Service
+  appointment-service:
+    build:
+      context: .
+      dockerfile: ./appointment-service/Dockerfile
+    container_name: healthcare-appointment-service
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=sqlite:///./data/appointments.db
+    volumes:
+      - appointment_data:/app/data
+    networks:
+      - healthcare-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Mirth Simulator (Middleware)
+  mirth-simulator:
+    build:
+      context: .
+      dockerfile: ./mirth-simulator/Dockerfile
+    container_name: healthcare-mirth-simulator
+    ports:
+      - "8003:8003"
+    environment:
+      - PATIENT_SERVICE_URL=http://patient-service:8001
+      - APPOINTMENT_SERVICE_URL=http://appointment-service:8002
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - RABBITMQ_EXCHANGE=healthcare_exchange
+      - RABBITMQ_PATIENT_QUEUE=patient_queue
+      - RABBITMQ_APPOINTMENT_QUEUE=appointment_queue
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_healthy
+    networks:
+      - healthcare-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  rabbitmq_data:
+    driver: local
+  patient_data:
+    driver: local
+  appointment_data:
+    driver: local
+
+networks:
+  healthcare-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

@@ -1,0 +1,594 @@
+{
+	"info": {
+		"_postman_id": "healthcare-interop-poc-2024",
+		"name": "Healthcare Interoperability POC",
+		"description": "Complete API collection for Healthcare Interoperability Proof of Concept\n\nThis collection demonstrates:\n- Synchronous and Asynchronous processing modes\n- Patient and Appointment management\n- FHIR data transformation via Mirth Simulator\n- Message queuing with RabbitMQ\n- Microservices architecture\n\nCreated by: Omar Taha\nEmail: omartaha.tech7@gmail.com",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "API Gateway",
+			"description": "Main entry point for all healthcare operations",
+			"item": [
+				{
+					"name": "Get API Documentation",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_gateway_url}}/",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Returns API documentation with available endpoints and example usage"
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_gateway_url}}/health",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Check API Gateway health and current integration mode"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Configuration",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_gateway_url}}/config",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								"config"
+							]
+						},
+						"description": "Get current system configuration including integration mode and service URLs"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Patient - Example Data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"first_name\": \"Omar\",\n  \"last_name\": \"Taha\",\n  \"date_of_birth\": \"1999-08-26\",\n  \"gender\": \"male\",\n  \"email\": \"omartaha.tech7@gmail.com\",\n  \"phone\": \"+1-555-0123\"\n}"
+						},
+						"url": {
+							"raw": "{{api_gateway_url}}/patients",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								"patients"
+							]
+						},
+						"description": "Create a new patient record with example data. This will be processed based on the current integration mode (sync/async)."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Appointment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"patient_id\": 1,\n  \"appointment_date\": \"2024-02-15T10:00:00Z\",\n  \"service_type\": \"General Consultation\",\n  \"status\": \"scheduled\"\n}"
+						},
+						"url": {
+							"raw": "{{api_gateway_url}}/appointments",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								"appointments"
+							]
+						},
+						"description": "Create a new appointment for an existing patient"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Patient Service (Direct)",
+			"description": "Direct access to patient service endpoints",
+			"item": [
+				{
+					"name": "Patient Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{patient_service_url}}/health",
+							"host": [
+								"{{patient_service_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Check patient service health and database connection"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Patients",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{patient_service_url}}/patients",
+							"host": [
+								"{{patient_service_url}}"
+							],
+							"path": [
+								"patients"
+							]
+						},
+						"description": "Retrieve all patients from the database. Expected to return Kesava Senapathi and Haya Bohassan by default."
+					},
+					"response": [
+						{
+							"name": "Default Patients Response",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{patient_service_url}}/patients",
+									"host": [
+										"{{patient_service_url}}"
+									],
+									"path": [
+										"patients"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "[\n  {\n    \"id\": 1,\n    \"first_name\": \"Kesava\",\n    \"last_name\": \"Senapathi\",\n    \"date_of_birth\": \"1985-05-15\",\n    \"gender\": \"male\",\n    \"email\": \"kesava.senapathi@bupa.com.sa\",\n    \"phone\": \"+966-50-123-4567\",\n    \"created_at\": \"2024-01-15T10:00:00Z\"\n  },\n  {\n    \"id\": 2,\n    \"first_name\": \"Haya\",\n    \"last_name\": \"Bohassan\",\n    \"date_of_birth\": \"1990-12-08\",\n    \"gender\": \"female\",\n    \"email\": \"Haya.Bohassan@bupa.com.sa\",\n    \"phone\": \"+966-55-987-6543\",\n    \"created_at\": \"2024-01-15T10:05:00Z\"\n  }\n]"
+						}
+					]
+				},
+				{
+					"name": "Get Patient by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{patient_service_url}}/patients/1",
+							"host": [
+								"{{patient_service_url}}"
+							],
+							"path": [
+								"patients",
+								"1"
+							]
+						},
+						"description": "Retrieve a specific patient by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Patients by Name",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{patient_service_url}}/patients/search/by-name?first_name=Omar",
+							"host": [
+								"{{patient_service_url}}"
+							],
+							"path": [
+								"patients",
+								"search",
+								"by-name"
+							],
+							"query": [
+								{
+									"key": "first_name",
+									"value": "Omar"
+								}
+							]
+						},
+						"description": "Search for patients by first name"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Patient - Example Data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"first_name\": \"Omar\",\n  \"last_name\": \"Taha\",\n  \"date_of_birth\": \"1999-08-26\",\n  \"gender\": \"male\",\n  \"email\": \"omartaha.tech7@gmail.com\",\n  \"phone\": \"+1-555-0123\"\n}"
+						},
+						"url": {
+							"raw": "{{patient_service_url}}/patients",
+							"host": [
+								"{{patient_service_url}}"
+							],
+							"path": [
+								"patients"
+							]
+						},
+						"description": "Create patient directly in patient service (bypassing API Gateway)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Appointment Service (Direct)",
+			"description": "Direct access to appointment service endpoints",
+			"item": [
+				{
+					"name": "Appointment Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{appointment_service_url}}/health",
+							"host": [
+								"{{appointment_service_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Check appointment service health and database connection"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Appointments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{appointment_service_url}}/appointments",
+							"host": [
+								"{{appointment_service_url}}"
+							],
+							"path": [
+								"appointments"
+							]
+						},
+						"description": "Retrieve all appointments from the database"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Appointment by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{appointment_service_url}}/appointments/1",
+							"host": [
+								"{{appointment_service_url}}"
+							],
+							"path": [
+								"appointments",
+								"1"
+							]
+						},
+						"description": "Retrieve a specific appointment by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Appointments by Patient ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{appointment_service_url}}/appointments/patient/1",
+							"host": [
+								"{{appointment_service_url}}"
+							],
+							"path": [
+								"appointments",
+								"patient",
+								"1"
+							]
+						},
+						"description": "Get all appointments for a specific patient"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Appointment - Example Data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"patient_id\": 1,\n  \"appointment_date\": \"2024-02-15T10:00:00Z\",\n  \"service_type\": \"General Consultation\",\n  \"status\": \"scheduled\"\n}"
+						},
+						"url": {
+							"raw": "{{appointment_service_url}}/appointments",
+							"host": [
+								"{{appointment_service_url}}"
+							],
+							"path": [
+								"appointments"
+							]
+						},
+						"description": "Create appointment directly in appointment service (bypassing API Gateway)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Mirth Simulator",
+			"description": "Healthcare data transformation and routing middleware",
+			"item": [
+				{
+					"name": "Mirth Simulator Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{mirth_simulator_url}}/health",
+							"host": [
+								"{{mirth_simulator_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Check Mirth Simulator health and RabbitMQ connection"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Mirth Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{mirth_simulator_url}}/status",
+							"host": [
+								"{{mirth_simulator_url}}"
+							],
+							"path": [
+								"status"
+							]
+						},
+						"description": "Get detailed status including supported transformations and routing targets"
+					},
+					"response": []
+				},
+				{
+					"name": "Transform Patient to FHIR",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"first_name\": \"Omar\",\n  \"last_name\": \"Taha\",\n  \"date_of_birth\": \"1999-08-26\",\n  \"gender\": \"male\",\n  \"email\": \"omartaha.tech7@gmail.com\",\n  \"phone\": \"+1-555-0123\"\n}"
+						},
+						"url": {
+							"raw": "{{mirth_simulator_url}}/transform/patient",
+							"host": [
+								"{{mirth_simulator_url}}"
+							],
+							"path": [
+								"transform",
+								"patient"
+							]
+						},
+						"description": "Transform patient data to FHIR format using Mirth Simulator"
+					},
+					"response": []
+				},
+				{
+					"name": "Transform Appointment to FHIR",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"patient_id\": 1,\n  \"appointment_date\": \"2024-02-15T10:00:00Z\",\n  \"service_type\": \"General Consultation\",\n  \"status\": \"scheduled\"\n}"
+						},
+						"url": {
+							"raw": "{{mirth_simulator_url}}/transform/appointment",
+							"host": [
+								"{{mirth_simulator_url}}"
+							],
+							"path": [
+								"transform",
+								"appointment"
+							]
+						},
+						"description": "Transform appointment data to FHIR format using Mirth Simulator"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Error Testing",
+			"description": "Test error handling and validation",
+			"item": [
+				{
+					"name": "Invalid Patient Data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"invalid\": \"data\",\n  \"missing_required_fields\": true\n}"
+						},
+						"url": {
+							"raw": "{{api_gateway_url}}/patients",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								"patients"
+							]
+						},
+						"description": "Test validation by sending invalid patient data"
+					},
+					"response": []
+				},
+				{
+					"name": "Non-existent Patient",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{patient_service_url}}/patients/999",
+							"host": [
+								"{{patient_service_url}}"
+							],
+							"path": [
+								"patients",
+								"999"
+							]
+						},
+						"description": "Test error handling by requesting a non-existent patient"
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid Appointment Data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"patient_id\": \"invalid\",\n  \"appointment_date\": \"not-a-date\"\n}"
+						},
+						"url": {
+							"raw": "{{api_gateway_url}}/appointments",
+							"host": [
+								"{{api_gateway_url}}"
+							],
+							"path": [
+								"appointments"
+							]
+						},
+						"description": "Test validation by sending invalid appointment data"
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Set dynamic variables",
+					"pm.globals.set('timestamp', new Date().toISOString());",
+					"pm.globals.set('random_id', Math.floor(Math.random() * 1000));"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Global test script",
+					"pm.test('Response time is less than 5000ms', function () {",
+					"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+					"});",
+					"",
+					"pm.test('Response has valid JSON', function () {",
+					"    pm.response.to.have.jsonBody();",
+					"});"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "collection_version",
+			"value": "1.0.0"
+		},
+		{
+			"key": "author",
+			"value": "Omar Taha"
+		},
+		{
+			"key": "author_email",
+			"value": "omartaha.tech7@gmail.com"
+		}
+	]
+}
