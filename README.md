@@ -58,33 +58,73 @@ This PoC implements a microservices architecture with configurable integration m
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Docker and Docker Compose
-- curl (for testing)
+
+Before starting, ensure you have the following installed:
+
+1. **Docker Desktop** (latest version)
+   - Download from: https://www.docker.com/products/docker-desktop/
+   - Ensure Docker is running before proceeding
+
+2. **Postman** (for API testing)
+   - Download from: https://www.postman.com/downloads/
+
+3. **curl** (for command-line testing)
 
 ### 1. Clone and Start Services
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/OTF-7/Interoperability_POC.git
 cd Interoperability_POC
 
 # Start all services in sync mode (default)
 docker compose up -d
 
-# Or start in async mode
-INTEGRATION_MODE=async docker compose up -d
+# Wait for all services to be healthy (this may take 2-3 minutes)
+docker compose ps
+```
+
+**Expected Output:**
+```
+NAME                          STATUS
+healthcare-api-gateway        Up (healthy)
+healthcare-appointment-service Up (healthy)  
+healthcare-mirth-simulator    Up (healthy)
+healthcare-patient-service    Up (healthy)
+rabbitmq                      Up (healthy)
+postgres                      Up (healthy)
 ```
 
 ### 2. Verify Services
 ```bash
-# Check all services are healthy
-docker compose ps
+# Test API Gateway (main entry point)
+curl http://localhost:8000/
 
-# Test API Gateway health
-curl http://localhost:8000/health
+# Test individual services
+curl http://localhost:8001/health  # Patient Service
+curl http://localhost:8002/health  # Appointment Service
+curl http://localhost:8003/health  # Mirth Simulator
 
 # Check RabbitMQ Management UI (optional)
 open http://localhost:15672  # guest/guest
 ```
+
+### 3. Import Postman Collections
+
+1. Open Postman
+2. Click **Import** button
+3. Import these two files:
+   - `Healthcare_Interoperability_POC.postman_collection.json`
+   - `Healthcare_POC_Environment.postman_environment.json`
+4. Select the **"Healthcare POC Environment"** in the top-right corner
+
+### 4. Test the System
+
+Start with these basic tests in Postman:
+
+1. **Get API Documentation**: `GET {{api_gateway_url}}/`
+2. **Health Check**: `GET {{api_gateway_url}}/health`
+3. **Create Patient**: `POST {{api_gateway_url}}/patients` (use the example data)
+4. **Get All Patients**: `GET {{patient_service_url}}/patients`
 
 ## 📦 Services
 
@@ -360,19 +400,53 @@ docker compose restart rabbitmq
 
 **Database issues:**
 ```bash
-# Reset databases
+# Check database logs
+docker compose logs postgres
+
+# Reset database
 docker compose down -v
 docker compose up -d
 ```
 
 **Port conflicts:**
 ```bash
-# Check port usage
+# Check what's using the ports
 lsof -i :8000
 lsof -i :5672
 
-# Update ports in .env file if needed
+# Stop conflicting services or change ports in .env
 ```
+
+### Reset Everything
+```bash
+# Stop all services
+docker compose down
+
+# Remove all data (fresh start)
+docker compose down -v
+
+# Rebuild and start
+docker compose up --build -d
+```
+
+## 📊 Default Test Data
+
+The system includes these default patients for testing:
+1. **Kesava Senapathi** - kesava@example.com
+2. **Haya Bohassan** - haya@example.com
+
+## 🎯 Next Steps
+
+1. **Explore the Postman collection** - Test all endpoints
+2. **Try both sync and async modes** - See the difference in processing
+3. **Monitor RabbitMQ** - Watch message processing in real-time
+4. **Check the logs** - Understand the data flow
+5. **Customize the data** - Add your own test cases
+6. **Deploy to cloud** - Check out the AWS deployment guide
+
+For detailed AWS deployment instructions, see the [AWS Deployment Guide](AWS_DEPLOYMENT_GUIDE.md).
+
+Need help? Check the service logs using `docker compose logs <service-name>` or reach out for support!
 
 ## 📈 Performance Considerations
 
