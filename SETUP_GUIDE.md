@@ -236,12 +236,62 @@ docker compose logs -f api-gateway
 docker compose logs -f patient-service
 ```
 
+## Advanced Deployment Options
+
+### AWS Cloud Integration
+
+For production-ready cloud deployment, we've included a complete AWS integration:
+
+```bash
+# Switch to AWS integration branch
+git checkout aws-integration
+
+# Deploy to AWS (requires AWS CLI and Terraform)
+cd aws/terraform
+terraform init
+terraform apply
+
+# See aws/README.md for detailed instructions
+```
+
+**AWS Components:**
+- **ECS**: Container orchestration for microservices
+- **RDS**: Managed PostgreSQL database
+- **SQS**: Message queuing for async processing
+- **ALB**: Load balancing and SSL termination
+- **VPC**: Secure network isolation
+
+### Middleware Platform Integration
+
+Connect to external healthcare platforms for enhanced interoperability:
+
+#### Metriport Integration (Recommended)
+- **Free open-source healthcare API**
+- **FHIR R4 compliant**
+- **Access to EHR networks**
+- **Real-time data synchronization**
+
+```bash
+# Configure Metriport
+export METRIPORT_API_KEY=your_api_key
+export METRIPORT_FACILITY_ID=your_facility_id
+
+# See middleware-integration/README.md for setup
+```
+
+#### Other Options:
+- **OpenFDA API**: Free FDA drug and device data
+- **FHIR Test Servers**: For development and testing
+- **HL7 Connectathon Resources**: Interoperability testing
+
 ## 🎯 Next Steps
 
-1. **Explore the Postman collection** - Test all endpoints
-2. **Try both sync and async modes** - See the difference
-3. **Monitor RabbitMQ** - Watch message processing
-4. **Check the logs** - Understand the flow
-5. **Customize the data** - Add your own test cases
+1. **Local Development**: Start with Docker Compose setup above
+2. **Cloud Deployment**: Use AWS integration for production
+3. **Middleware Integration**: Connect to Metriport or other platforms
+4. **Security Hardening**: Implement authentication and encryption
+5. **Monitoring**: Add comprehensive logging and alerting
+6. **Compliance**: Ensure HIPAA compliance for production data
+7. **Scalability**: Configure auto-scaling and performance optimization
 
 Need help? Check the logs or reach out for support!

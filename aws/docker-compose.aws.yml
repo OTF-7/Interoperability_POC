@@ -1,0 +1,162 @@
+version: '3.8'
+
+services:
+  # API Gateway with AWS integration
+  api-gateway:
+    build: 
+      context: ../api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PROCESSING_MODE=async
+      - AWS_REGION=${AWS_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_SQS_QUEUE_URL=${AWS_SQS_QUEUE_URL}
+      - AWS_SQS_DLQ_URL=${AWS_SQS_DLQ_URL}
+      - AWS_RDS_ENDPOINT=${AWS_RDS_ENDPOINT}
+      - AWS_RDS_PORT=${AWS_RDS_PORT}
+      - AWS_RDS_DB_NAME=${AWS_RDS_DB_NAME}
+      - AWS_RDS_USERNAME=${AWS_RDS_USERNAME}
+      - AWS_RDS_PASSWORD=${AWS_RDS_PASSWORD}
+      - PATIENT_SERVICE_URL=http://patient-service:8001
+      - APPOINTMENT_SERVICE_URL=http://appointment-service:8002
+      - MIRTH_SIMULATOR_URL=http://mirth-simulator:8003
+    depends_on:
+      - patient-service
+      - appointment-service
+      - mirth-simulator
+    networks:
+      - healthcare-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Patient Service with AWS RDS
+  patient-service:
+    build: 
+      context: ../patient-service
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - AWS_REGION=${AWS_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_RDS_ENDPOINT=${AWS_RDS_ENDPOINT}
+      - AWS_RDS_PORT=${AWS_RDS_PORT}
+      - AWS_RDS_DB_NAME=${AWS_RDS_DB_NAME}
+      - AWS_RDS_USERNAME=${AWS_RDS_USERNAME}
+      - AWS_RDS_PASSWORD=${AWS_RDS_PASSWORD}
+      - DATABASE_URL=postgresql://${AWS_RDS_USERNAME}:${AWS_RDS_PASSWORD}@${AWS_RDS_ENDPOINT}:${AWS_RDS_PORT}/${AWS_RDS_DB_NAME}
+    networks:
+      - healthcare-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Appointment Service with AWS RDS
+  appointment-service:
+    build: 
+      context: ../appointment-service
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - AWS_REGION=${AWS_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_RDS_ENDPOINT=${AWS_RDS_ENDPOINT}
+      - AWS_RDS_PORT=${AWS_RDS_PORT}
+      - AWS_RDS_DB_NAME=${AWS_RDS_DB_NAME}
+      - AWS_RDS_USERNAME=${AWS_RDS_USERNAME}
+      - AWS_RDS_PASSWORD=${AWS_RDS_PASSWORD}
+      - DATABASE_URL=postgresql://${AWS_RDS_USERNAME}:${AWS_RDS_PASSWORD}@${AWS_RDS_ENDPOINT}:${AWS_RDS_PORT}/${AWS_RDS_DB_NAME}
+    networks:
+      - healthcare-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Mirth Simulator with AWS SQS
+  mirth-simulator:
+    build: 
+      context: ../mirth-simulator
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - AWS_REGION=${AWS_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_SQS_QUEUE_URL=${AWS_SQS_QUEUE_URL}
+      - AWS_SQS_DLQ_URL=${AWS_SQS_DLQ_URL}
+    networks:
+      - healthcare-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # LocalStack for local AWS services testing (optional)
+  localstack:
+    image: localstack/localstack:3.0
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=sqs,rds
+      - DEBUG=1
+      - DATA_DIR=/tmp/localstack/data
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - "/tmp/localstack:/tmp/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    networks:
+      - healthcare-network
+
+  # AWS SQS Message Processor (background worker)
+  sqs-processor:
+    build: 
+      context: ../mirth-simulator
+      dockerfile: Dockerfile
+    command: >
+      python -c "
+      import sys, os;
+      sys.path.append('/app');
+      sys.path.append('/app/shared');
+      from shared.aws_config import aws_message_processor;
+      import time;
+      print('Starting SQS message processor...');
+      while True:
+        try:
+          aws_message_processor.process_sqs_messages();
+          time.sleep(10);
+        except Exception as e:
+          print(f'Error processing messages: {e}');
+          time.sleep(30);
+      "
+    environment:
+      - AWS_REGION=${AWS_REGION}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_SQS_QUEUE_URL=${AWS_SQS_QUEUE_URL}
+      - AWS_SQS_DLQ_URL=${AWS_SQS_DLQ_URL}
+    networks:
+      - healthcare-network
+    depends_on:
+      - api-gateway
+
+networks:
+  healthcare-network:
+    driver: bridge
+
+volumes:
+  localstack_data:

@@ -8,15 +8,18 @@ import logging
 import sys
 import os
 from typing import Dict, Any
+from datetime import datetime
 
 import aio_pika
 import httpx
 from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 # Add shared module to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from shared.config import Config, IntegrationMode, MessageType
+from shared.aws_config import aws_config, aws_message_processor
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -71,8 +74,26 @@ async def get_rabbitmq_connection():
     return rabbitmq_connection, rabbitmq_channel
 
 async def publish_message(message_type: MessageType, payload: Dict[str, Any]):
-    """Publish message to RabbitMQ"""
+    """Publish message to RabbitMQ or AWS SQS"""
     try:
+        # Check if AWS is configured and use SQS
+        if aws_config.is_aws_configured():
+            logger.info(f"Sending message to AWS SQS: {message_type}")
+            message_body = {
+                "type": message_type,
+                "data": payload,
+                "timestamp": datetime.utcnow().isoformat()
+            }
+            success = await aws_message_processor.send_async_message(message_type, message_body)
+            if success:
+                logger.info(f"Message sent to SQS successfully: {message_type}")
+            else:
+                logger.error(f"Failed to send message to SQS: {message_type}")
+                raise HTTPException(status_code=503, detail="Failed to publish message to SQS")
+            return
+        
+        # Fallback to RabbitMQ
+        logger.info(f"Sending message to RabbitMQ: {message_type}")
         connection, channel = await get_rabbitmq_connection()
         exchange = await channel.get_exchange(Config.RABBITMQ_EXCHANGE)
         
